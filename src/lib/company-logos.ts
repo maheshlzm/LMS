@@ -1,0 +1,21 @@
+/** Partner / placement-style brands for marquee (Clearbit logo CDN; falls back to name on error). */
+export const MARQUEE_COMPANIES: { name: string; domain: string }[] = [
+  { name: "Qualcomm", domain: "qualcomm.com" },
+  { name: "Microchip", domain: "microchip.com" },
+  { name: "Chelsio", domain: "chelsio.com" },
+  { name: "HUBER+SUHNER", domain: "hubersuhner.com" },
+  { name: "HP", domain: "hp.com" },
+  { name: "Infineon", domain: "infineon.com" },
+  { name: "Ather", domain: "atherenergy.com" },
+  { name: "Samsung", domain: "samsung.com" },
+  { name: "Wind River", domain: "windriver.com" },
+  { name: "Telestream", domain: "telestream.net" },
+  { name: "Boeing", domain: "boeing.com" },
+  { name: "LG Soft India", domain: "lgsoftindia.com" },
+  { name: "ABB", domain: "abb.com" },
+  { name: "Honeywell", domain: "honeywell.com" },
+  { name: "boAt", domain: "boat-lifestyle.com" },
+  { name: "Bosch", domain: "bosch.com" },
+  { name: "Ingersoll Rand", domain: "ingersollrand.com" },
+  { name: "Tata Technologies", domain: "tatatechnologies.com" },
+];

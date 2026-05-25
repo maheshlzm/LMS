@@ -1,0 +1,184 @@
+// Production LMS schema — PostgreSQL (Neon)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum LevelCategory {
+  BASIC
+  MEDIUM
+  ADVANCED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+
+  progresses            UserProgress[]
+  quizAttempts          UserQuizAttempt[]
+  assignmentSubmissions AssignmentSubmission[]
+  supportTickets        SupportTicket[]
+  levelCompletions      LevelCompletion[]
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  subject   String
+  body      String       @db.Text
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  studentId String
+  student   User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Language {
+  id                String  @id @default(cuid())
+  name              String  @unique
+  shortDescription  String? @db.Text
+  coverImageUrl     String?
+  levels            Level[]
+}
+
+model Level {
+  id                  String        @id @default(cuid())
+  levelNumber         Int
+  languageId          String
+  category            LevelCategory @default(BASIC)
+  categoryLevelNumber Int           @default(1)
+  language            Language      @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  lessons             Lesson[]
+  quizzes             Quiz[]
+  codingAssignments   CodingAssignment[]
+  completions         LevelCompletion[]
+
+  @@unique([languageId, levelNumber])
+  @@unique([languageId, category, categoryLevelNumber])
+}
+
+model Lesson {
+  id      String @id @default(cuid())
+  title   String
+  content String @db.Text
+  order   Int
+  levelId String
+  level   Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  progresses UserProgress[]
+
+  @@unique([levelId, order])
+}
+
+model Quiz {
+  id      String @id @default(cuid())
+  levelId String
+  level   Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  questions QuizQuestion[]
+  attempts  UserQuizAttempt[]
+
+  @@unique([levelId])
+}
+
+model QuizQuestion {
+  id            String @id @default(cuid())
+  question      String @db.Text
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer String
+  quizId        String
+  quiz          Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model CodingAssignment {
+  id             String  @id @default(cuid())
+  sortOrder      Int     @default(1)
+  title          String
+  description    String  @db.Text
+  starterCode    String  @db.Text
+  expectedOutput String
+  timeLimit      Int?
+  levelId        String
+  level          Level @relation(fields: [levelId], references: [id], onDelete: Cascade)
+
+  submissions AssignmentSubmission[]
+
+  @@unique([levelId, sortOrder])
+}
+
+model UserProgress {
+  id        String  @id @default(cuid())
+  completed Boolean @default(false)
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model UserQuizAttempt {
+  id     String @id @default(cuid())
+  score  Int
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId String
+  quiz   Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+}
+
+model AssignmentSubmission {
+  id                 String   @id @default(cuid())
+  code               String   @db.Text
+  output             String?  @db.Text
+  passed             Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  userId             String
+  user               User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codingAssignmentId String
+  codingAssignment   CodingAssignment @relation(fields: [codingAssignmentId], references: [id], onDelete: Cascade)
+}
+
+// Snapshot of a student's progress on one level. We recompute and upsert this
+// from the lesson / quiz / assignment routes so the percentage and "cleared"
+// state survive across sessions and power the dashboard breakdowns.
+model LevelCompletion {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId            String
+  level              Level    @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  percent            Int      @default(0)
+  cleared            Boolean  @default(false)
+  lessonsPercent     Int      @default(0)
+  quizBestScore      Int      @default(0)
+  assignmentsPercent Int      @default(0)
+  clearedAt          DateTime?
+  updatedAt          DateTime @updatedAt
+
+  @@unique([userId, levelId])
+  @@index([userId])
+}
